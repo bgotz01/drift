@@ -47,7 +47,7 @@ export async function GET(
                     websiteUrl: true,
                     websitePublic: true,
                     createdAt: true,
-                    // Include visited cities and tips
+                    // Include visited cities and spots
                     visitedCities: {
                         select: {
                             id: true,
@@ -59,31 +59,36 @@ export async function GET(
                             createdAt: 'desc'
                         }
                     },
-                    tips: {
+                    spots: {
                         select: {
                             id: true,
-                            content: true,
-                            price: true,
-                            timing: true,
-                            datePosted: true,
-                            dateVisited: true,
-                            place: {
+                            name: true,
+                            location: true,
+                            notes: true,
+                            category: true,
+                            conditions: true,
+                            promoText: true,
+                            address: true,
+                            googleRating: true,
+                            googleRatingCount: true,
+                            googleMapsUrl: true,
+                            instagramUrl: true,
+                            websiteUrl: true,
+                            createdAt: true,
+                            city: {
                                 select: {
-                                    name: true,
-                                    city: true,
-                                    country: true,
-                                    type: true
+                                    city: true
                                 }
                             }
                         },
                         orderBy: {
-                            datePosted: 'desc'
+                            createdAt: 'desc'
                         }
                     },
                     _count: {
                         select: {
                             visitedCities: true,
-                            tips: true
+                            spots: true
                         }
                     }
                 }
@@ -112,7 +117,7 @@ export async function GET(
                         websiteUrl: true,
                         websitePublic: true,
                         createdAt: true,
-                        // Include visited cities and tips
+                        // Include visited cities and spots
                         visitedCities: {
                             select: {
                                 id: true,
@@ -124,31 +129,36 @@ export async function GET(
                                 createdAt: 'desc'
                             }
                         },
-                        tips: {
+                        spots: {
                             select: {
                                 id: true,
-                                content: true,
-                                price: true,
-                                timing: true,
-                                datePosted: true,
-                                dateVisited: true,
-                                place: {
+                                name: true,
+                                location: true,
+                                notes: true,
+                                category: true,
+                                conditions: true,
+                                promoText: true,
+                                address: true,
+                                googleRating: true,
+                                googleRatingCount: true,
+                                googleMapsUrl: true,
+                                instagramUrl: true,
+                                websiteUrl: true,
+                                createdAt: true,
+                                city: {
                                     select: {
-                                        name: true,
-                                        city: true,
-                                        country: true,
-                                        type: true
+                                        city: true
                                     }
                                 }
                             },
                             orderBy: {
-                                datePosted: 'desc'
+                                createdAt: 'desc'
                             }
                         },
                         _count: {
                             select: {
                                 visitedCities: true,
-                                tips: true
+                                spots: true
                             }
                         }
                     }

@@ -2,46 +2,52 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
+import PlaceAutocomplete from './PlaceAutocomplete';
 
 interface LogSpotProps {
     cityId?: string;
     cityName?: string;
+    cityLocation?: { lat: number; lng: number }; // For biased place search
     onSpotLogged?: (spot: any) => void;
     className?: string;
 }
 
+interface SelectedPlace {
+    placeId: string;
+    name: string;
+    address: string;
+    location: {
+        lat: number;
+        lng: number;
+    };
+    types: string[];
+    rating?: number;
+    userRatingsTotal?: number;
+    photoReference?: string;
+    display: string;
+}
+
 type SaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
-type SpotCategory = 'FOOD' | 'WORK' | 'DRINK' | 'PARTY' | 'CHILL' | 'BODY';
+type SpotCategory = 'FOOD' | 'WORK' | 'FITNESS';
 
 const CATEGORIES = [
     { id: 'FOOD', emoji: '🥐', label: 'Food', description: 'Cafés, restaurants, bakeries, quick bites' },
-    { id: 'WORK', emoji: '💻', label: 'Work', description: 'Cafés, coworking, hotel lobbies, libraries' },
-    { id: 'DRINK', emoji: '🍸', label: 'Drink', description: 'Bars, wine bars, cocktail spots' },
-    { id: 'PARTY', emoji: '🎉', label: 'Party', description: 'Clubs, late-night bars, events' },
-    { id: 'CHILL', emoji: '🌿', label: 'Chill', description: 'Parks, beaches, quiet cafés, walks' },
-    { id: 'BODY', emoji: '🧘', label: 'Body', description: 'Gyms, yoga, pilates, massage, sauna' },
+    { id: 'WORK', emoji: '💻', label: 'Work/Cafe', description: 'Cafés, coworking, hotel lobbies, libraries' },
+    { id: 'FITNESS', emoji: '💪', label: 'Fitness', description: 'Gyms, yoga, pilates, massage, sauna' },
 ] as const;
 
 const PRESET_NOTES = ['Solid', 'Chill', 'Good vibe'];
 const PRESET_CONDITIONS = ['Tuesdays only', 'Before 7pm', 'With promo'];
 
-// URL validation helper
-const isValidUrl = (string: string) => {
-    try {
-        new URL(string);
-        return true;
-    } catch (_) {
-        return false;
-    }
-};
-
-export default function LogSpot({ cityId, cityName, onSpotLogged, className = '' }: LogSpotProps) {
+export default function LogSpot({ cityId, cityName, cityLocation, onSpotLogged, className = '' }: LogSpotProps) {
     const { data: session } = useSession();
 
+    // Place selection state
+    const [placeQuery, setPlaceQuery] = useState('');
+    const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(null);
+
     // Form state
-    const [spotName, setSpotName] = useState('');
-    const [location, setLocation] = useState('');
     const [category, setCategory] = useState<SpotCategory>('FOOD');
     const [notes, setNotes] = useState<string[]>([]);
     const [customNote, setCustomNote] = useState('');
@@ -50,7 +56,6 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
     const [promoText, setPromoText] = useState('');
 
     // Links state
-    const [googleMapsUrl, setGoogleMapsUrl] = useState('');
     const [instagramUrl, setInstagramUrl] = useState('');
     const [websiteUrl, setWebsiteUrl] = useState('');
     const [showLinksSection, setShowLinksSection] = useState(false);
@@ -60,6 +65,16 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
     const [errorMessage, setErrorMessage] = useState('');
 
     const hasPromo = conditions.includes('With promo');
+
+    const handlePlaceSelect = (place: SelectedPlace) => {
+        setSelectedPlace(place);
+        setPlaceQuery(place.name); // Show just the name in the input
+    };
+
+    const clearSelectedPlace = () => {
+        setSelectedPlace(null);
+        setPlaceQuery('');
+    };
 
     const toggleNote = (note: string) => {
         setNotes(prev =>
@@ -109,6 +124,11 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
         }
     };
 
+    // Generate Google Maps URL from place data
+    const generateGoogleMapsUrl = (place: SelectedPlace) => {
+        return `https://www.google.com/maps/place/?q=place_id:${place.placeId}`;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -117,17 +137,12 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
             return;
         }
 
-        if (!spotName.trim()) {
-            setErrorMessage('Please enter a spot name');
+        if (!selectedPlace) {
+            setErrorMessage('Please select a place from the search results');
             return;
         }
 
         // Validate URLs if provided
-        if (googleMapsUrl.trim() && !isValidUrl(googleMapsUrl.trim())) {
-            setErrorMessage('Please enter a valid Google Maps URL');
-            return;
-        }
-
         if (instagramUrl.trim() && !isValidUrl(instagramUrl.trim())) {
             setErrorMessage('Please enter a valid Instagram URL');
             return;
@@ -148,13 +163,22 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    name: spotName.trim(),
-                    location: location.trim() || null,
+                    // Place data from Google Places
+                    name: selectedPlace.name,
+                    googlePlaceId: selectedPlace.placeId,
+                    address: selectedPlace.address,
+                    latitude: selectedPlace.location.lat,
+                    longitude: selectedPlace.location.lng,
+                    googleRating: selectedPlace.rating,
+                    googleRatingCount: selectedPlace.userRatingsTotal,
+                    placeTypes: selectedPlace.types,
+                    googleMapsUrl: generateGoogleMapsUrl(selectedPlace),
+
+                    // User input
                     category,
                     notes,
                     conditions,
                     promoText: hasPromo ? promoText.trim() || null : null,
-                    googleMapsUrl: googleMapsUrl.trim() || null,
                     instagramUrl: instagramUrl.trim() || null,
                     websiteUrl: websiteUrl.trim() || null,
                     cityId,
@@ -166,15 +190,14 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
                 setSaveStatus('success');
 
                 // Reset form
-                setSpotName('');
-                setLocation('');
+                setPlaceQuery('');
+                setSelectedPlace(null);
                 setCategory('FOOD');
                 setNotes([]);
                 setCustomNote('');
                 setConditions([]);
                 setCustomCondition('');
                 setPromoText('');
-                setGoogleMapsUrl('');
                 setInstagramUrl('');
                 setWebsiteUrl('');
                 setShowLinksSection(false);
@@ -210,6 +233,16 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
         }
     };
 
+    // URL validation helper
+    const isValidUrl = (string: string) => {
+        try {
+            new URL(string);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    };
+
     if (!session) {
         return (
             <div className={`bg-gray-50 border border-gray-200 rounded-lg p-6 text-center ${className}`}>
@@ -238,36 +271,61 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Spot Name & Location */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label htmlFor="spotName" className="block text-sm font-semibold text-gray-700 mb-3">
-                            Spot name <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="spotName"
-                            value={spotName}
-                            onChange={(e) => setSpotName(e.target.value)}
-                            placeholder="Coffee Project"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                        />
-                    </div>
+                {/* Place Selection */}
+                <div>
+                    <label htmlFor="place" className="block text-sm font-semibold text-gray-700 mb-3">
+                        Search for a place <span className="text-red-500">*</span>
+                    </label>
+                    <PlaceAutocomplete
+                        value={placeQuery}
+                        onChange={setPlaceQuery}
+                        onPlaceSelect={handlePlaceSelect}
+                        placeholder="Search for cafes, restaurants, bars..."
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
+                        cityLocation={cityLocation}
+                        cityName={cityName}
+                    />
 
-                    <div>
-                        <label htmlFor="location" className="block text-sm font-semibold text-gray-700 mb-3">
-                            Location
-                            <span className="text-gray-400 font-normal ml-1">(optional)</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="location"
-                            value={location}
-                            onChange={(e) => setLocation(e.target.value)}
-                            placeholder="Thonglor district"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                        />
-                    </div>
+                    {/* Selected Place Preview */}
+                    {selectedPlace && (
+                        <div className="mt-3 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                            <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <h4 className="font-semibold text-purple-900">{selectedPlace.name}</h4>
+                                        {selectedPlace.rating && (
+                                            <div className="flex items-center gap-1">
+                                                <span className="text-yellow-400">⭐</span>
+                                                <span className="text-sm text-purple-700">
+                                                    {selectedPlace.rating.toFixed(1)}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <p className="text-sm text-purple-700">{selectedPlace.address}</p>
+                                    <div className="flex flex-wrap gap-1 mt-2">
+                                        {selectedPlace.types.slice(0, 3).map((type) => (
+                                            <span
+                                                key={type}
+                                                className="px-2 py-1 bg-purple-100 text-purple-600 text-xs rounded-full"
+                                            >
+                                                {type.replace(/_/g, ' ')}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={clearSelectedPlace}
+                                    className="ml-3 p-1 text-purple-400 hover:text-purple-600 rounded"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Links Section */}
@@ -296,26 +354,6 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
 
                     {showLinksSection && (
                         <div className="space-y-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                            {/* Google Maps URL */}
-                            <div>
-                                <label htmlFor="googleMapsUrl" className="block text-sm font-medium text-gray-700 mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-                                        </svg>
-                                        Google Maps
-                                    </div>
-                                </label>
-                                <input
-                                    type="url"
-                                    id="googleMapsUrl"
-                                    value={googleMapsUrl}
-                                    onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                                    placeholder="https://maps.google.com/..."
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
-                                />
-                            </div>
-
                             {/* Instagram URL */}
                             <div>
                                 <label htmlFor="instagramUrl" className="block text-sm font-medium text-gray-700 mb-2">
@@ -357,7 +395,7 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
                             </div>
 
                             <div className="text-xs text-gray-500 mt-2">
-                                <p>💡 <strong>Tip:</strong> Add links to help others find and learn more about this spot</p>
+                                <p>💡 <strong>Tip:</strong> Google Maps link will be automatically generated from the selected place</p>
                             </div>
                         </div>
                     )}
@@ -542,7 +580,7 @@ export default function LogSpot({ cityId, cityName, onSpotLogged, className = ''
                 <div className="flex items-center gap-4 pt-4">
                     <button
                         type="submit"
-                        disabled={saveStatus === 'saving' || !spotName.trim()}
+                        disabled={saveStatus === 'saving' || !selectedPlace}
                         className="bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-purple-600 flex items-center gap-2"
                     >
                         {saveStatus === 'saving' ? (

@@ -17,7 +17,25 @@ export async function POST(request: NextRequest) {
         const userId = (session.user as any).id;
 
         const body = await request.json();
-        const { name, location, category, notes, conditions, promoText, googleMapsUrl, instagramUrl, websiteUrl, cityId } = body;
+        const {
+            name,
+            category,
+            notes,
+            conditions,
+            promoText,
+            instagramUrl,
+            websiteUrl,
+            cityId,
+            // Google Places data
+            googlePlaceId,
+            address,
+            latitude,
+            longitude,
+            googleRating,
+            googleRatingCount,
+            placeTypes,
+            googleMapsUrl
+        } = body;
 
         // Validate required fields
         if (!name?.trim()) {
@@ -35,7 +53,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Validate category
-        const validCategories = ['FOOD', 'WORK', 'DRINK', 'PARTY', 'CHILL', 'BODY'];
+        const validCategories = ['FOOD', 'WORK', 'FITNESS'];
         if (!validCategories.includes(category)) {
             return NextResponse.json(
                 { error: 'Invalid category' },
@@ -64,14 +82,25 @@ export async function POST(request: NextRequest) {
         const spot = await prisma.spot.create({
             data: {
                 name: name.trim(),
-                location: location?.trim() || null,
                 category,
                 notes: Array.isArray(notes) ? notes.filter(n => n?.trim()) : [],
                 conditions: Array.isArray(conditions) ? conditions.filter(c => c?.trim()) : [],
                 promoText: promoText?.trim() || null,
+
+                // Google Places data
+                googlePlaceId: googlePlaceId?.trim() || null,
+                address: address?.trim() || null,
+                latitude: latitude || null,
+                longitude: longitude || null,
+                googleRating: googleRating || null,
+                googleRatingCount: googleRatingCount || null,
+                placeTypes: Array.isArray(placeTypes) ? placeTypes : [],
                 googleMapsUrl: googleMapsUrl?.trim() || null,
+
+                // User-provided links
                 instagramUrl: instagramUrl?.trim() || null,
                 websiteUrl: websiteUrl?.trim() || null,
+
                 userId: userId,
                 cityId: cityId || null,
             },

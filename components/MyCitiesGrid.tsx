@@ -167,6 +167,7 @@ export default function MyCitiesGrid({ refreshTrigger, className = '' }: MyCitie
                             <LogSpot
                                 cityId={selectedCity.id}
                                 cityName={selectedCity.name}
+                                cityLocation={undefined} // TODO: Add city coordinates for biased search
                                 onSpotLogged={handleSpotLogged}
                                 className="border-0 shadow-none p-0"
                             />

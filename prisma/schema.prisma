@@ -221,8 +221,17 @@ model Spot {
   conditions  String[]    // Array like ["Tuesdays only", "Before 7pm", "With promo"]
   promoText   String?     // Only if "With promo" is in conditions
   
+  // Google Places data
+  googlePlaceId String?   // Google Place ID for future API calls
+  address       String?   // Full formatted address from Google Places
+  latitude      Float?    // Latitude from Google Places
+  longitude     Float?    // Longitude from Google Places
+  googleRating  Float?    // Google rating (1-5)
+  googleRatingCount Int?  // Number of Google reviews
+  placeTypes    String[]  // Google place types (restaurant, cafe, etc.)
+  
   // Links
-  googleMapsUrl String?   // Google Maps link
+  googleMapsUrl String?   // Google Maps link (auto-generated from place data)
   instagramUrl  String?   // Instagram link
   websiteUrl    String?   // Website link
   otherLinks    Json?     // Additional links as JSON object
@@ -255,11 +264,8 @@ enum PlaceType {
 
 enum SpotCategory {
   FOOD      // 🥐 Food - Cafés, restaurants, bakeries, quick bites
-  WORK      // 💻 Work - Cafés, coworking, hotel lobbies, libraries
-  DRINK     // 🍸 Drink - Bars, wine bars, cocktail spots
-  PARTY     // 🎉 Party - Clubs, late-night bars, events
-  CHILL     // 🌿 Chill - Parks, beaches, quiet cafés, walks
-  BODY      // 🧘 Body - Gyms, yoga, pilates, massage, sauna
+  WORK      // 💻 Work/Cafe - Cafés, coworking, hotel lobbies, libraries
+  FITNESS   // 💪 Fitness - Gyms, yoga, pilates, massage, sauna
 }
 
 enum UpdateType {

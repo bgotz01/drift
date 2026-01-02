@@ -12,18 +12,23 @@ interface VisitedCity {
     createdAt: string;
 }
 
-interface Tip {
+interface Spot {
     id: string;
-    content: string;
-    price?: string;
-    timing?: string;
-    datePosted: string;
-    dateVisited?: string;
-    place: {
-        name: string;
+    name: string;
+    location?: string;
+    notes: string[];
+    category: 'FOOD' | 'WORK' | 'FITNESS';
+    conditions: string[];
+    promoText?: string;
+    address?: string;
+    googleRating?: number;
+    googleRatingCount?: number;
+    googleMapsUrl?: string;
+    instagramUrl?: string;
+    websiteUrl?: string;
+    createdAt: string;
+    city: {
         city: string;
-        country: string;
-        type: string;
     };
 }
 
@@ -42,10 +47,10 @@ interface DrifterProfile {
     websiteUrl?: string;
     createdAt: string;
     visitedCities: VisitedCity[];
-    tips: Tip[];
+    spots: Spot[];
     _count: {
         visitedCities: number;
-        tips: number;
+        spots: number;
     };
 }
 
@@ -228,10 +233,11 @@ export default function DrifterProfilePage() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
-                                    <span className="font-semibold text-gray-900">{drifter._count.tips}</span>
-                                    <span className="text-gray-600">tips</span>
+                                    <span className="font-semibold text-gray-900">{drifter._count.spots}</span>
+                                    <span className="text-gray-600">spots</span>
                                 </div>
                                 <div className="text-sm text-gray-500">
                                     Joined {formatJoinDate(drifter.createdAt)}
@@ -374,61 +380,79 @@ export default function DrifterProfilePage() {
                         )}
                     </div>
 
-                    {/* Tips */}
+                    {/* Spots */}
                     <div className="bg-white rounded-xl shadow-sm p-6">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
                                 <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                             </div>
-                            <h2 className="text-xl font-semibold text-gray-900">Travel Tips</h2>
+                            <h2 className="text-xl font-semibold text-gray-900">Logged Spots</h2>
                         </div>
 
-                        {drifter.tips.length === 0 ? (
+                        {drifter.spots.length === 0 ? (
                             <div className="text-center py-8">
                                 <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
                                     <svg className="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
                                 </div>
-                                <p className="text-gray-500 text-sm">No tips shared yet</p>
+                                <p className="text-gray-500 text-sm">No spots logged yet</p>
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                {drifter.tips.slice(0, 5).map((tip) => (
-                                    <div key={tip.id} className="p-4 bg-gray-50 rounded-lg">
+                                {drifter.spots.slice(0, 5).map((spot) => (
+                                    <div key={spot.id} className="p-4 bg-gray-50 rounded-lg">
                                         <div className="flex items-start justify-between mb-2">
-                                            <h4 className="font-medium text-gray-900">{tip.place.name}</h4>
+                                            <h4 className="font-medium text-gray-900">{spot.name}</h4>
                                             <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded-full">
-                                                {tip.place.type.toLowerCase()}
+                                                {spot.category.toLowerCase()}
                                             </span>
                                         </div>
-                                        <p className="text-sm text-gray-600 mb-2">{tip.content}</p>
+                                        {spot.location && (
+                                            <p className="text-sm text-gray-600 mb-2">{spot.location}</p>
+                                        )}
+                                        {spot.notes.length > 0 && (
+                                            <div className="flex flex-wrap gap-1 mb-2">
+                                                {spot.notes.map((note, index) => (
+                                                    <span key={index} className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                                                        {note}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
                                         <div className="flex items-center justify-between text-xs text-gray-500">
-                                            <span>{tip.place.city}, {tip.place.country}</span>
-                                            <span>{formatDate(tip.datePosted)}</span>
+                                            <span>{spot.city.city}</span>
+                                            <span>{formatDate(spot.createdAt)}</span>
                                         </div>
-                                        {(tip.price || tip.timing) && (
-                                            <div className="flex gap-2 mt-2">
-                                                {tip.price && (
-                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                                                        {tip.price}
+                                        {spot.conditions.length > 0 && (
+                                            <div className="flex flex-wrap gap-1 mt-2">
+                                                {spot.conditions.map((condition, index) => (
+                                                    <span key={index} className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
+                                                        {condition}
                                                     </span>
-                                                )}
-                                                {tip.timing && (
-                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                                                        {tip.timing}
-                                                    </span>
-                                                )}
+                                                ))}
+                                            </div>
+                                        )}
+                                        {spot.googleRating && (
+                                            <div className="flex items-center gap-1 mt-2">
+                                                <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                                </svg>
+                                                <span className="text-xs text-gray-600">
+                                                    {spot.googleRating} {spot.googleRatingCount && `(${spot.googleRatingCount})`}
+                                                </span>
                                             </div>
                                         )}
                                     </div>
                                 ))}
-                                {drifter.tips.length > 5 && (
+                                {drifter.spots.length > 5 && (
                                     <div className="text-center pt-2">
                                         <span className="text-sm text-gray-500">
-                                            and {drifter.tips.length - 5} more tips...
+                                            and {drifter.spots.length - 5} more spots...
                                         </span>
                                     </div>
                                 )}

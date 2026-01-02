@@ -35,7 +35,7 @@ export async function GET() {
                 _count: {
                     select: {
                         visitedCities: true,
-                        tips: true
+                        spots: true
                     }
                 }
             },
