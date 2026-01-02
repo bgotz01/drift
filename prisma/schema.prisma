@@ -1,0 +1,272 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?   // For email/password auth
+  username      String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // DRIFT onboarding (the 3 key questions)
+  firstSoloTrip     String?  // Where was your first solo trip?
+  longestStayPlace  String?  // Where did you spend the most time?
+  wantToVisit       String?  // Region you still want to go to
+  
+  // Profile info
+  currentCity       String?  // Current location
+  bio               String?
+  
+  // Social media (with privacy settings)
+  instagramHandle   String?
+  instagramPublic   Boolean  @default(false)
+  twitterHandle     String?
+  twitterPublic     Boolean  @default(false)
+  youtubeHandle     String?
+  youtubePublic     Boolean  @default(false)
+  websiteUrl        String?
+  websitePublic     Boolean  @default(false)
+  
+  // Relations
+  tips              Tip[]
+  tipUpdates        TipUpdate[]
+  confirmations     TipConfirmation[]
+  followers         Follow[] @relation("UserFollowers")
+  following         Follow[] @relation("UserFollowing")
+  visitedCities     VisitedCity[]
+  spots             Spot[]
+  
+  // NextAuth relations
+  accounts Account[]
+  sessions Session[]
+  
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verificationtokens")
+}
+
+model Place {
+  id          String   @id @default(cuid())
+  name        String
+  type        PlaceType
+  address     String?
+  city        String
+  country     String
+  latitude    Float?
+  longitude   Float?
+  
+  // Place metadata
+  isActive    Boolean  @default(true)
+  
+  tips        Tip[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("places")
+}
+
+model Tip {
+  id          String   @id @default(cuid())
+  content     String   // The actual tip (1-2 sentences)
+  
+  // Optional details
+  price       String?  // "45k IDR" or "$6 USD"
+  timing      String?  // "best around 4-6pm" or "weekday mornings"
+  
+  // Dates for context
+  datePosted  DateTime @default(now())
+  dateVisited DateTime? // When the user actually experienced this
+  
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  placeId     String
+  place       Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  
+  updates     TipUpdate[]
+  confirmations TipConfirmation[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("tips")
+}
+
+model TipUpdate {
+  id        String   @id @default(cuid())
+  content   String   // What changed
+  type      UpdateType
+  
+  // Original tip
+  tipId     String
+  tip       Tip      @relation(fields: [tipId], references: [id], onDelete: Cascade)
+  
+  // Who updated it
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@map("tip_updates")
+}
+
+model TipConfirmation {
+  id        String   @id @default(cuid())
+  isStillGood Boolean // true = "still good", false = "not accurate anymore"
+  
+  tipId     String
+  tip       Tip      @relation(fields: [tipId], references: [id], onDelete: Cascade)
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([userId, tipId])
+  @@map("tip_confirmations")
+}
+
+model Follow {
+  id          String @id @default(cuid())
+  
+  followerId  String
+  follower    User   @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  
+  followingId String
+  following   User   @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+model VisitedCity {
+  id        String   @id @default(cuid())
+  city      String   // Full city display name (e.g., "Bangkok, Thailand")
+  firstYear Int?     // Optional first year visiting (e.g., 2023)
+  
+  // Relations
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spots     Spot[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([userId, city])
+  @@map("visited_cities")
+}
+
+model Spot {
+  id          String      @id @default(cuid())
+  name        String      // Spot name
+  location    String?     // Specific location within the city
+  notes       String[]    // Array of notes like "Solid", "Chill", "Good vibe"
+  category    SpotCategory
+  
+  // When it works (conditions)
+  conditions  String[]    // Array like ["Tuesdays only", "Before 7pm", "With promo"]
+  promoText   String?     // Only if "With promo" is in conditions
+  
+  // Links
+  googleMapsUrl String?   // Google Maps link
+  instagramUrl  String?   // Instagram link
+  websiteUrl    String?   // Website link
+  otherLinks    Json?     // Additional links as JSON object
+  
+  // Relations
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  cityId      String
+  city        VisitedCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  @@map("spots")
+}
+
+enum PlaceType {
+  CAFE
+  RESTAURANT
+  HOSTEL
+  HOTEL
+  COWORKING
+  BAR
+  ATTRACTION
+  SHOP
+  TRANSPORT
+  OTHER
+}
+
+enum SpotCategory {
+  FOOD      // 🥐 Food - Cafés, restaurants, bakeries, quick bites
+  WORK      // 💻 Work - Cafés, coworking, hotel lobbies, libraries
+  DRINK     // 🍸 Drink - Bars, wine bars, cocktail spots
+  PARTY     // 🎉 Party - Clubs, late-night bars, events
+  CHILL     // 🌿 Chill - Parks, beaches, quiet cafés, walks
+  BODY      // 🧘 Body - Gyms, yoga, pilates, massage, sauna
+}
+
+enum UpdateType {
+  PRICE_CHANGE
+  HOURS_CHANGE
+  CLOSED
+  MOVED
+  QUALITY_CHANGE
+  OTHER
+}
